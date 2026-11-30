@@ -1,6 +1,6 @@
 ---
 name: hub-publish
-description: Build and optionally transfer the xshi-math multi-subsite HTML into the personal hub under /math/. Use when asked to rebuild the math site, run HTML checks, or refresh https://xshi19.github.io/math/. Do not use for Normix package docs at /normix/ (that stays in the normix repo gh-pages publisher).
+description: Build and optionally transfer (through a hub pull request) the xshi-math multi-subsite HTML into the personal hub under /math/. Use when asked to rebuild the math site, run HTML checks, or refresh https://xshi19.github.io/math/. Do not use for Normix package docs at /normix/ (that stays in the normix repo gh-pages publisher).
 ---
 
 # Hub Publish
@@ -47,20 +47,42 @@ python3 -m http.server 8000 --directory _build/preview
 Open `http://localhost:8000/math/` and the three track bases. Review equations
 and desktop/mobile navigation when changing content or theme.
 
-## Optional hub transfer
+## Optional hub transfer (pull request only)
 
-After a clean local build and HTML check, from this repository:
+The hub's `main` requires the `leak-check` status, so a direct push to `main`
+is rejected. Every `/math/` refresh goes through a hub pull request. Run the
+transfer only when the user asked to refresh the live hub artifact, and only
+from source that is already merged to xshi-math `main`.
 
-```bash
-rsync -a --delete _build/html/ ../xshi19.github.io/math/
-```
+1. Build from a fresh clone of xshi-math `main` with
+   `git clone --recurse-submodules`, then run `npm ci`, `npm run build`, and
+   `npm run check:html`. Stop on any failure.
+2. Make a fresh hub clone (never a working copy that has uncommitted changes)
+   and create a branch from its `origin/main`, for example
+   `publish/math-<xshi-math short sha>`.
+3. Replace only `math/` from the hub root:
 
-Trailing slashes matter. Replace only `math/`; preserve the hub's entire
-`incerto-wiki/` mirror and its compatibility pages. Never sync the generated
-compatibility tree with `--delete` into the hub: that would erase retained pages,
-downloads, and assets. When compatibility updates are in scope, overlay the
-generator's output using the [cutover runbook](../../../docs/plan/phase-4-cutover-runbook.md)
-and retain its rollback artifacts. Do not hand-author compatibility pages.
+   ```bash
+   rm -rf math && cp -r <xshi-math>/_build/html math
+   ```
+
+   Do not use `rsync --delete` at the hub root, and do not touch `incerto-wiki/`,
+   `normix/`, or homepage files.
+4. Run `git status --short` and check it for unexpected mass deletions. Stage
+   only `math/` (`git add -A math`), confirm with
+   `git diff --cached --name-only | grep -v '^math/'` that nothing else is
+   staged, and commit with the source sha in the message.
+5. Push the branch (never `main`) and open a pull request against `main` with
+   `gh pr create`. In the body, name the xshi-math source commit, the build and
+   HTML check results, and the counts of added, modified, and deleted files.
+6. Wait for `leak-check` to pass. If it reports findings, fix them at the source
+   in xshi-math and rebuild. Never hand-edit or allowlist generated output.
+7. Merge under the repository's current merge rules. Until the owner grants
+   otherwise, a merge needs the owner's explicit approval for that pull request.
+   Do not force-push.
+8. After the Pages deploy finishes, verify the live site with `curl` (HTTP 200
+   for `/math/` and each track base, plus every changed page) and report the
+   merge commit and the results.
 
 For compatibility updates, also stage retained-page repairs from the fresh hub
 clone. From this repository, after generating compatibility pages:
@@ -82,16 +104,20 @@ removing broken Remix hydration.
 See the [repair record](../../../docs/records/phase-5-legacy-mirror-repair.md)
 for local results and publication status.
 
-Review and commit/publish the hub change separately. Do not run the transfer
-unless the user asked to refresh the live hub artifact.
+Compatibility overlays go in the same hub pull request as the `math/`
+refresh, or in their own pull request, never as a direct push to `main`.
 
 ## Completion Check
 
 - Build and HTML check results are reported (or explicitly skipped).
-- Hub transfer, if any, names source and destination paths.
+- Hub transfer, if any, names the xshi-math source commit, the hub branch, and
+  the pull request; only `math/` (plus any compatibility overlay) changed, and
+  `leak-check` passed.
 - The legacy mirror, compatibility pages, and rollback artifacts are preserved;
   unresolved mappings are reported, not silently removed.
 - For compatibility updates, the retained-page repair overlay is applied and
   `repair_legacy_mirror.py --check` passes against the resulting hub mirror.
 - `/normix/` was not modified.
+- The merge followed the current merge rules (owner approval unless granted
+  otherwise); `main` was never pushed to directly.
 - Live Pages verification is reported as not run unless actually performed.
