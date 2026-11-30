@@ -77,9 +77,8 @@ from source that is already merged to xshi-math `main`.
    HTML check results, and the counts of added, modified, and deleted files.
 6. Wait for `leak-check` to pass. If it reports findings, fix them at the source
    in xshi-math and rebuild. Never hand-edit or allowlist generated output.
-7. Merge under the repository's current merge rules. Until the owner grants
-   otherwise, a merge needs the owner's explicit approval for that pull request.
-   Do not force-push.
+7. Do not merge. Request the merge card; merge only after Xiang's own approval
+   for this commit, via the merge gate. Do not force-push.
 8. After the Pages deploy finishes, verify the live site with `curl` (HTTP 200
    for `/math/` and each track base, plus every changed page) and report the
    merge commit and the results.
@@ -118,6 +117,7 @@ refresh, or in their own pull request, never as a direct push to `main`.
 - For compatibility updates, the retained-page repair overlay is applied and
   `repair_legacy_mirror.py --check` passes against the resulting hub mirror.
 - `/normix/` was not modified.
-- The merge followed the current merge rules (owner approval unless granted
-  otherwise); `main` was never pushed to directly.
+- The pull request was not merged by the agent: the merge card was requested,
+  and any merge came only after Xiang's own approval for this commit, via the
+  merge gate; `main` was never pushed to directly.
 - Live Pages verification is reported as not run unless actually performed.
