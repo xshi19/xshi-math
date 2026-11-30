@@ -1,0 +1,137 @@
+# xshi-math (public): MyST math site. Statements, definitions and new
+# proofs are C; prose, typo and existing-proof wording edits are A.
+# Read from the BASE branch by scripts/tier_check.py; changing it is tier D.
+# Every matching path rule applies and the highest tier wins.
+version = 1
+default_tier = "C"
+
+[modules]
+patterns = ["src/math/*", "demos/*"]
+
+# ---------------------------------------------------------------- tier A
+[[paths]]
+id = "prose-and-assets"
+globs = ["content/**/*.md", "README.md", "ARCHITECTURE.md", "docs/design/**", "docs/records/**", "docs/plan/**", "assets/**", "**/*.bib"]
+tier = "A"
+kind = "text"
+
+# ---------------------------------------------------------------- tier B
+[[paths]]
+id = "library"
+globs = ["src/math/**", "demos/**"]
+tier = "B"
+kind = "code"
+
+[[paths]]
+id = "tests"
+globs = ["tests/**"]
+tier = "B"
+kind = "test"
+
+# ---------------------------------------------------------------- tier C
+# New images and fonts (replacing an existing file stays A).
+[[paths]]
+id = "new-assets"
+globs = ["assets/**/*.png", "assets/**/*.jpg", "assets/**/*.jpeg", "assets/**/*.svg", "assets/**/*.gif", "assets/**/*.webp", "assets/**/*.woff*", "assets/**/*.ttf", "assets/**/*.otf"]
+status = ["added"]
+tier = "C"
+kind = "text"
+
+[[paths]]
+id = "structure-and-notation"
+globs = ["myst*.yml", "bib", ".gitmodules", "docs/rules/**", "content/notation.md", "docs/plan/url-map.csv", "formalization/**"]
+tier = "C"
+
+# Data, recorded outputs and the site's own scripts and pages.
+[[paths]]
+id = "data-and-site-code"
+globs = ["data/**", "assets/data/**", "assets/incerto/outputs/**", "assets/js/**", "assets/graphs/**/*.html"]
+tier = "C"
+
+[[paths]]
+id = "licensing-and-toolchain"
+globs = ["LICENSE", "THIRD_PARTY_NOTICES.md", ".python-version", ".gitignore"]
+tier = "C"
+
+# ---------------------------------------------------------------- tier D
+# Build and assembly (incl. redirect and legacy writers it runs), HTML and
+# audit checks, data refresh scripts, and the hub publish procedure.
+[[paths]]
+id = "build-checks-publish"
+globs = ["scripts/**", ".agents/skills/hub-publish/**"]
+tier = "D"
+kind = "check"
+
+# ---------------------------------------------------------------- blocks
+# "## Statement" / "## Definition ..." sections: any change inside is C.
+[[blocks]]
+id = "statement"
+files = ["content/**/*.md"]
+start_regex = '^#{2,3} (Statement|Theorem|Proposition|Lemma|Corollary|Definitions?)\b'
+end_regex = '^#{1,3} '
+on = "any"
+tier = "C"
+
+[[blocks]]
+id = "prf-statement"
+files = ["content/**/*.md"]
+start_regex = '^(`{3,}|:{3,})\{prf:(theorem|lemma|proposition|corollary|definition)\}'
+fence = true
+on = "any"
+tier = "C"
+
+# New proof blocks are C; editing the words of an existing proof stays A.
+[[blocks]]
+id = "new-proof"
+files = ["content/**/*.md"]
+start_regex = '^(#{2,3} Proof\b|(`{3,}|:{3,})\{prf:proof\})'
+end_regex = '^#{1,3} '
+on = "new"
+tier = "C"
+
+# ---------------------------------------------------------------- content
+# Labels and anchors.
+[[content]]
+id = "label-or-slug"
+files = ["content/**/*.md"]
+added_regex = '^\s*(:label:|\([\w.:-]+\)=\s*$|slug:)'
+removed_regex = '^\s*(:label:|\([\w.:-]+\)=\s*$|slug:)'
+tier = "C"
+
+# New page (new chapter) or retitled page: the front-matter title line.
+[[content]]
+id = "page-title"
+files = ["content/**/*.md"]
+added_regex = '^(title|short_title):\s'
+removed_regex = '^(title|short_title):\s'
+tier = "C"
+
+# An edited or removed heading changes its generated anchor.
+[[content]]
+id = "heading-anchor"
+files = ["content/**/*.md"]
+removed_regex = '^#{1,6}\s'
+tier = "C"
+
+[[content]]
+id = "tolerance-changed"
+files = ["tests/**"]
+added_regex = '(rtol|atol|tolerance)\s*='
+removed_regex = '(rtol|atol|tolerance)\s*='
+tier = "C"
+
+[[content]]
+id = "gitignore-entry-removed"
+files = [".gitignore"]
+removed_regex = '\S'
+tier = "D"
+
+# Binary, symlink and submodule changes get at least C. Replacing an existing
+# figure in place stays A; new images are C via new-assets.
+[binary]
+min_tier = "C"
+exclude = ["assets/**"]
+
+[checks]
+required = ["leak-check", "tier-check", "build, check:html, pytest"]
+allow_neutral = ["Cursor Bugbot"]
