@@ -1,0 +1,57 @@
+# Build the four MyST sites, check the assembled /math/ artifact, and run the
+# Python tests. The S&P 500 cache (data/incerto/cache/) is never committed or
+# fetched here: index levels are not redistributable and the observed-output
+# tests need the dated local snapshot. Those tests skip with an explicit reason
+# when the cache is absent; see data/incerto/README.md.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-check-test:
+    name: build, check:html, pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out (with public bib submodule)
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          # package.json engines: node >=20
+          node-version: 24
+          cache: npm
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.0   # setup-uv publishes no floating major tag
+        with:
+          enable-cache: true
+
+      - name: Install Python dependencies
+        # .python-version selects the interpreter; uv.lock pins packages.
+        run: uv sync --locked
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Build sites
+        run: npm run build
+
+      - name: Check HTML
+        run: npm run check:html
+
+      - name: pytest
+        run: uv run --locked pytest -rs
