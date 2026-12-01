@@ -13,13 +13,16 @@ described as proposed do not yet exist.
 For writing and review, the default is Codex `gpt-6.2-astra` at `xhigh`
 reasoning, as set in the [project configuration](.codex/config.toml). Honor
 an already named model for the task or session. Never ask which model to use.
-When the Codex quota is exhausted, use Antigravity CLI (`agy`) with
-`gemini-4-neon-high`. Run `agy -p "..." --model gemini-4-neon-high --output-format json`
-from the repo root or a throwaway worktree. Add `--mode plan` for read-only
-tasks. When commands are needed, whitelist them in `permissions.allow`.
-Use `--dangerously-skip-permissions` only in throwaway copies. Check
-`agy -p "/usage" --output-format json` before and after each run.
-Never use Claude or Opus models inside agy.
+When the Codex quota runs short, or a Gemini second opinion is wanted, use
+the unmodified Antigravity CLI (`agy -p`) with `gemini-4-neon-high`. Run
+`agy -p "..." --model gemini-4-neon-high --output-format json` from the repo
+root or a throwaway worktree. Add `--mode plan` for read-only tasks. When
+commands are needed, whitelist them in `permissions.allow`; never open the
+whole shell. Use `--dangerously-skip-permissions` only in throwaway copies
+without push access. Check `agy -p "/usage" --output-format json` (no token
+cost) before and after each run. Claude models inside agy are only for an
+occasional second opinion. Never copy agy's OAuth credentials into other
+software, use agy as a bare model proxy, or share its quota.
 
 See the [framework](docs/design/AGENT_FRAMEWORK.md#model-selection-policy)
 for rationale.
