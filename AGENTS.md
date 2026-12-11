@@ -10,7 +10,7 @@ described as proposed do not yet exist.
 
 ## Model selection
 
-For writing and review, the default is Codex `gpt-6.2-astra` at `xhigh`
+For writing and review, the default is Codex `gpt-6.3-astra` at `xhigh`
 reasoning, as set in the [project configuration](.codex/config.toml). Honor
 an already named model for the task or session. Never ask which model to use.
 When the Codex quota runs short, or a Gemini second opinion is wanted, use
