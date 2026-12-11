@@ -273,7 +273,7 @@ settings in user configuration and follow any enforced environment policy.
 The active defaults, following [model selection](../../AGENTS.md#model-selection), are:
 
 ```toml
-model = "gpt-6.2-astra"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "xhigh"
 ```
 

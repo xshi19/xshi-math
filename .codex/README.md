@@ -1,6 +1,6 @@
 # Codex project defaults
 
-[config.toml](config.toml) actively selects `gpt-6.2-astra` with `xhigh` reasoning.
+[config.toml](config.toml) actively selects `gpt-6.3-astra` with `xhigh` reasoning.
 Follow the [model selection policy](../AGENTS.md#model-selection). Do not ask
 which model to use.
 
