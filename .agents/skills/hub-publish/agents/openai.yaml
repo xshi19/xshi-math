@@ -1,6 +1,6 @@
 interface:
   display_name: "Hub Publish"
-  short_description: "Build math site; optional hub rsync"
+  short_description: "Build math site; optional hub PR for /math/"
   default_prompt: "Use $hub-publish to rebuild or transfer /math/."
 
 policy:

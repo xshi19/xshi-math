@@ -75,7 +75,8 @@ Normix package `docs-publish` stays upstream. The optional Lean prototype lives 
 - Follow the user's task scope. A future phase in a plan is not an instruction
   to execute that phase. Cleanup does not authorize deferred content imports.
 - Preserve the [Normix boundary](docs/plan/consolidation.md#repository-boundaries).
-- For hub updates, use `$hub-publish` and the
+- For hub updates, use `$hub-publish` (always through a hub pull request;
+  the hub's `main` requires `leak-check`) and the
   [cutover runbook](docs/plan/phase-4-cutover-runbook.md); preserve the live
   `/incerto-wiki/` mirror and compatibility pages alongside `/math/`.
 - Keep durable decisions in the repository. Use links to canonical guidance;
