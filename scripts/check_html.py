@@ -5,6 +5,7 @@ Run after ``npm run build``. Browser interaction is reviewed separately.
 
 from html.parser import HTMLParser
 import json
+import re
 from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree as ET
 
@@ -37,6 +38,9 @@ class Links(HTMLParser):
         super().__init__()
         self.urls = []
         self.assets = []
+        self.frames = []
+        self.explainer_fallbacks = []
+        self.explainer_count = 0
         self.home_links = []
         self.ids = set()
         self.math_count = 0
@@ -56,6 +60,11 @@ class Links(HTMLParser):
         self.math_count += "katex" in classes
         self.display_math_count += "katex-display" in classes
         self.math_errors += "katex-error" in classes
+        self.explainer_count += "explainer-frame" in classes
+        if tag == "iframe":
+            self.frames.append(attrs)
+        if tag == "img" and "explainer-fallback" in classes:
+            self.explainer_fallbacks.append(attrs)
         for name in ("href", "src"):
             value = attrs.get(name)
             if value:
@@ -148,6 +157,55 @@ def toc_files(entries):
         if "file" in entry:
             yield entry["file"]
         yield from toc_files(entry.get("children", []))
+
+
+def check_explainer(site, failures, document, check_links):
+    """Check the actual MyST embed and the standalone page, including CSS fonts."""
+    base = f"{site.base}/assets/explainers/"
+    directory = HTML / site.key / "assets/explainers"
+    note = HTML / site.key / "incerto-pareto/index.html"
+    if note.is_file():
+        _, page = document(note)
+        if not page.explainer_count or not any(
+            frame.get("src") == base + "pareto.html" and frame.get("title")
+            for frame in page.frames
+        ):
+            failures.append("Pareto note: missing titled explainer iframe or wrapper")
+        if not any(
+            image.get("alt") and image.get("src", "").startswith(f"{site.base}/build/")
+            and image.get("data-canonical-url") == "../assets/explainers/pareto.svg"
+            for image in page.explainer_fallbacks
+        ):
+            failures.append("Pareto note: missing explainer fallback or alt text")
+
+    frame = directory / "pareto.html"
+    if not frame.is_file():
+        failures.append(f"missing explainer: {frame}")
+        return
+    source, parser = document(frame)
+    check_links(base + frame.name, parser, site)
+    katex = "katex-0.16.22"
+    expected = {"../styles/math.css", "explainer.css", "explainer.js", "pareto.js",
+                "pareto.svg", f"{katex}/katex.min.css", f"{katex}/katex.min.js"}
+    if set(parser.assets) != expected:
+        failures.append(f"{frame}: expected only local explainer assets, got {parser.assets}")
+    if not 0 <= source.find("</figure>") < source.find('type="range"'):
+        failures.append(f"{frame}: expected slider below the figure")
+    fonts = {"fonts/KaTeX_Main-Regular.woff2", "fonts/KaTeX_Math-Italic.woff2"}
+    required = {f"{katex}/{name}" for name in fonts | {"LICENSE", "fonts/OFL.txt"}}
+    for name in expected | required:
+        asset = directory / name
+        if not asset.is_file() or not asset.stat().st_size:
+            failures.append(f"missing explainer asset: {name}")
+            continue
+        if name == "../styles/math.css":
+            if asset.read_bytes() != (REPO / "assets/styles/math.css").read_bytes():
+                failures.append("Explainer stylesheet differs from the site stylesheet")
+        elif name.endswith(".css"):
+            css = asset.read_text()
+            urls = set(re.findall(r"""url\(['"]?([^'")]+)""", css))
+            if "@import" in css or urls != (fonts if name.startswith(katex) else set()):
+                failures.append(f"{name}: expected only the bundled fonts")
 
 
 def main():
@@ -304,8 +362,9 @@ def main():
             failures.append(f"{old}: redirect does not preserve queries/fragments")
         check_links(old, parser)
 
-    # Auxiliary graph HTML has its own small UI, outside the book TOC/search.
+    # Auxiliary pages have their own UI outside the book TOC/search.
     incerto = next(site for site in SITES if site.key == "incerto")
+    check_explainer(incerto, failures, document, check_links)
     for name in ("concept-graph.html", "concept-list.html"):
         url = f"{incerto.base}/assets/graphs/{name}"
         target = target_for(url)
@@ -333,7 +392,8 @@ def main():
     print(
         f"Checked {page_count} pages across four sites, {len(old_routes)} redirects, "
         f"{math_count} pages with display math, independent branding/TOCs, "
-        "nested /math prefixes, local links/assets/fragments, sitemaps, and shared math.css."
+        "nested /math prefixes, local links/assets/fragments, sitemaps, shared math.css, "
+        "and the Pareto explainer."
     )
 
 

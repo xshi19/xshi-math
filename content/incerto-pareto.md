@@ -166,6 +166,20 @@ For example, with $\alpha=1.16$, doubling any threshold in the support
 multiplies survival by $2^{-1.16}\approx0.4475$. This is a direct evaluation
 of the scaling identity, not an empirical estimate.
 
+With $x_m=1$, the dot marks the survival probability at $x=2$ on linear
+axes. Vary $\alpha$ to see how far the dot falls as the tail gets lighter.
+
+:::{iframe} /math/incerto/assets/explainers/pareto.html
+:class: explainer-frame
+:title: Pareto survival as the tail exponent changes
+:width: 100%
+:::
+
+:::{image} ../assets/explainers/pareto.svg
+:class: explainer-fallback
+:alt: With cutoff 1 and exponent 1.16, Pareto survival falls from 1 at threshold 1 to about 0.4475 at threshold 2 and 0.2003 at threshold 4.
+:::
+
 ## Moment thresholds
 
 For a positive moment order $p$, the exact Pareto formula is

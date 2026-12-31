@@ -1,7 +1,7 @@
 # Incerto Wiki Visual Style
 
 Maintainer: Xiang Shi
-Last updated: 2026-05-24
+Last updated: 2026-12-31
 
 This document turns the theme sentence in `DESIGN.md` into concrete visual
 rules for Phase 4:
@@ -26,8 +26,8 @@ mathematics.
    remain meaningful.
 4. **Mathematical honesty.** Plots must show scale, uncertainty, truncation,
    sample size, and model assumptions when those details affect the claim.
-5. **Static first, interactive second.** Every interactive explanation should
-   have a meaningful static default or fallback.
+5. **Static first, interactive second.** Give each interactive plot a
+   Matplotlib image of its default state.
 6. **Print is a first-class output.** A printed page should preserve the
    argument, figures, tables, code, citations, and captions without navigation
    clutter.
@@ -97,32 +97,28 @@ name the object being shown, not try to carry the whole conclusion.
 
 ### Library Choice
 
-Use native Matplotlib as the default plotting layer. It is already a project
-dependency, renders reliably through MyST/Jupyter, works in static HTML and
-print, and is enough for the first Phase 4 theme.
+Matplotlib remains the static plotting layer for the site, including print
+and the default images for interactive plots. The no-libraries default in
+[section 6](#6-interactive-widgets) applies only to interactive components.
 
 Seaborn may be used later for statistical plots if it buys real clarity, but it
 should not become a required dependency only for styling. If Seaborn is added,
 it must inherit the Incerto tokens through `rc` settings rather than imposing a
 separate visual system.
 
-Interactive plotting libraries should be adopted only for specific explainers.
-Static Matplotlib output remains the canonical fallback.
-
 ### Theme API
 
-Implement figure styling in `incerto/figures.py`, not in repeated notebook
-cells. The expected public helpers are:
+Use the [shared figure helpers](../../src/math/incerto/figures.py) for
+static plots and fallback images.
 
 ```python
-from incerto.figures import set_theme, style_axes, savefig
+from xmath.incerto.figures import set_theme, style_axes, savefig
 
 set_theme()
 ```
 
-`set_theme()` should set Matplotlib `rcParams`. `style_axes(ax)` should be safe
-to call on existing axes. `savefig(fig, path)` should save with consistent DPI,
-face color, and bounding box settings.
+`set_theme()` sets Matplotlib `rcParams`. Use `style_axes(ax)` on existing axes
+and `savefig(fig, path)` for consistent DPI, face color and bounding box settings.
 
 ### Figure Geometry
 
@@ -286,15 +282,35 @@ Do not rely on pandas' default HTML styling for final pages.
 
 ## 6. Interactive Widgets
 
-Interactivity is a teaching aid, not the default presentation mode.
+Use interaction when changing a parameter helps the reader see its effect.
+Use static small multiples when readers need to compare several states at once.
+Build interactive components with native HTML, CSS, JavaScript and SVG by
+default, without libraries, including chart libraries. Use the local, pinned
+KaTeX renderer for mathematics. Keep assets local and avoid hidden requests.
 
-### Accepted Patterns
+### Embedding and fallback
 
-- MyST-NB/Jupyter widgets for parameter sliders and toggles.
-- Static Matplotlib or HTML fallback for print and non-executed builds.
-- Compact controls above the output for simple explainers.
-- Controls beside the output only when the viewport is wide enough.
-- Small multiples when a slider would hide too much comparison.
+Use the [Pareto example](../../content/incerto-pareto.md) as the template.
+Copy its [standalone page](../../assets/explainers/pareto.html) and
+[plot script](../../assets/explainers/pareto.js). Keep the shared stylesheet,
+frame script and relative asset links. Add local font faces and their
+licenses if a new formula needs more than the two bundled faces.
+The [site build](../../scripts/build_sites.py) stages the explainer directory
+and `math.css` in Incerto. For a different subsite, call
+`stage_explainer_assets` with that subsite's output directory.
+
+- In MyST, give the iframe a descriptive title, the class `explainer-frame`
+  and 100% width. Use the subsite's public base in the frame URL so links
+  work with or without a trailing slash. Follow the iframe immediately with
+  an `explainer-fallback` image and meaningful alt text.
+- Generate the default image with Matplotlib, as in the
+  [Pareto script](../../demos/incerto/pareto_explainer.py). Show it in print,
+  without JavaScript and whenever the frame fails to load. Hide controls in print.
+- In the frame, call `showExplainer()` after the first successful render.
+  The shared script sizes MyST's wrapper from the panel's measured height
+  and tracks the parent page's `html.dark` class. Never fix the frame height.
+  Use the colors and font stacks in [math.css](../../assets/styles/math.css)
+  in both documents.
 
 ### Controls
 
@@ -307,24 +323,47 @@ Interactivity is a teaching aid, not the default presentation mode.
 | Select menu | Longer option sets such as distribution family |
 | Button with icon or short label | Reset, rerun, pause, export |
 
-Defaults should match the canonical example in the prose. Ranges should be
-mathematically meaningful, not merely wide.
+Put controls **below the figure** at every width, never above it or beside it.
+This keeps a reader's hand clear of the plot on a phone. Choose meaningful
+ranges and match defaults to the example in the prose. Include a reset
+control for any widget with multiple stateful controls.
 
-### Behavior
+- Reserve figure space with CSS `aspect-ratio`. Keep axes, labels and controls
+  stable while the reader changes a value.
+- Preserve page scrolling and pinch zoom. Limit `touch-action` to the gestures
+  each control needs, such as `pan-y pinch-zoom` for a horizontal slider.
+  Use `button { touch-action: manipulation; }` to suppress double-tap zoom.
+- For custom drags, call `element.setPointerCapture(event.pointerId)` on
+  `pointerdown` and handle cancellation and loss of capture.
+- Label native controls, preserve visible keyboard focus and provide a
+  keyboard equivalent for each gesture. Make targets at least 32px, preferably
+  36px to 40px. Give the figure a text description and expose changing values
+  to screen readers.
 
-- Include a reset control when a widget has multiple stateful controls.
-- Do not autoplay animations by default.
-- Any animation must be pauseable.
-- Avoid hidden network calls.
-- Make keyboard focus visible.
-- Target size should be at least 32px, preferably 36px to 40px.
-- Do not put widgets in nested cards. A single quiet `surface` panel is enough.
-- The print path should show the default static state and hide unusable
-  controls.
+### Motion and rendering
+
+- Never autoplay. Let a button or slider start the explanation and provide
+  a pause control for animations. Respect reduced motion. Use
+  `IntersectionObserver` to pause offscreen and resume only if the reader had
+  left the animation playing.
+- Prefer CSS or the Web Animations API over a per-frame
+  `requestAnimationFrame` loop. Move expensive computations to Web Workers.
+- Prefer HTML and SVG. If canvas is necessary, set its pixel dimensions to
+  its CSS dimensions times `window.devicePixelRatio`. Redraw immediately
+  after each resize. Watch the current resolution with `window.matchMedia`,
+  renew the query when the ratio changes, and resize and redraw again.
+  Use `OffscreenCanvas` for heavy drawing in a worker.
+
+Check keyboard navigation, the accessibility tree and screen-reader output.
+Test narrow screens, both themes, reduced contrast, color vision deficiencies
+and blurred vision. Check paint flashing for unnecessary repaints. Profile
+motion at 4× CPU slowdown with a 60 fps target. The developer tools' live
+frame counter can distort the result.
 
 ### Visual Style
 
 - Background: `surface`.
+- Use one panel and avoid nested cards.
 - Border: 1px solid `rule`.
 - Border radius: 6px to 8px.
 - Shadow: none.
@@ -408,14 +447,14 @@ Representative print checks should include:
 
 Phase 4 should implement this document through small, reviewable pieces:
 
-1. Expand `assets/css/incerto.css` to cover site chrome, tables, code blocks,
+1. Use `assets/styles/math.css` for site chrome, tables, code blocks,
    admonitions, widgets, and print.
-2. Implement `incerto/figures.py` with Matplotlib theme helpers.
+2. Keep Matplotlib styling in `src/math/incerto/figures.py`.
 3. Update existing content figures to call the shared helper.
 4. Add table and DataFrame CSS for MyST-rendered outputs.
-5. Add static fallbacks or print-safe states for existing interactive frames.
+5. Supply Matplotlib fallbacks for interactive plots and a static reading
+   path for interactive navigation.
 6. Verify representative pages in browser and print/PDF output.
 
-Do not add Seaborn, Plotly, ipywidgets, or pandas as required dependencies only
-for visual polish. Add them when a specific concept page needs their behavior
-and the design remains consistent with this guide.
+Keep Seaborn and pandas optional for static figures and tables. Follow
+[section 6](#6-interactive-widgets) for interactive components.

@@ -588,6 +588,44 @@ article.content .important {
 }
 
 /* Widgets and embedded explainers */
+.explainer-frame,
+.explainer-fallback {
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+/* MyST 1.10.1 absolutely positions the iframe inside a 60% padding box.
+   Keep its width measurable even before the child signals readiness. */
+.explainer-frame {
+  visibility: hidden;
+  height: 0;
+  overflow: hidden;
+}
+
+.explainer-frame > div {
+  display: block;
+  height: 100%;
+  padding-bottom: 0 !important;
+}
+
+.explainer-fallback {
+  display: block;
+  height: auto;
+  break-inside: avoid;
+}
+
+@media screen {
+  .explainer-frame.is-ready {
+    visibility: visible;
+    height: var(--explainer-height);
+  }
+
+  .explainer-frame.is-ready + .explainer-fallback {
+    display: none;
+  }
+}
+
 .incerto-widget {
   max-width: var(--incerto-measure);
   margin: 1.5rem 0;
@@ -835,6 +873,7 @@ article.content .incerto-reading-local h3 {
   .myst-jp-nb-block-spinner,
   .myst-jp-nb-block > .sticky,
   .myst-made-with-myst,
+  .explainer-frame,
   .incerto-widget input,
   .incerto-widget select,
   .incerto-widget button {

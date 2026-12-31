@@ -1,0 +1,106 @@
+body,
+figure {
+  margin: 0;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+/* Keep a temporary scrollbar from changing the measured width during resize. */
+html.embedded {
+  overflow: hidden;
+}
+
+.incerto-widget {
+  margin: 0 auto;
+  box-sizing: border-box;
+  max-width: 40rem;
+  padding: clamp(0.5rem, 3vw, 1rem);
+}
+
+body > img {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  margin: auto;
+}
+
+@media screen {
+  main:not([hidden]) + img {
+    display: none;
+  }
+}
+
+@media print {
+  main {
+    display: none;
+  }
+}
+
+figure > svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  fill: var(--incerto-accent);
+}
+
+svg text {
+  fill: var(--incerto-ink);
+  font-size: 15px;
+}
+
+.grid {
+  stroke: var(--incerto-sand);
+}
+
+.curve {
+  fill: none;
+  stroke: var(--incerto-accent);
+  stroke-width: 2.4;
+}
+
+figcaption {
+  text-align: center;
+  font-size: clamp(0.8125rem, 4.3vw, 1.0625rem);
+  min-height: 2em;
+  overflow-x: auto;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  border-top: 1px solid var(--incerto-rule);
+  padding-top: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+input,
+button {
+  margin: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--incerto-accent);
+  touch-action: pan-y pinch-zoom;
+}
+
+button {
+  touch-action: manipulation;
+}
+
+@media (max-width: 28rem) {
+  .controls {
+    grid-template-columns: 1fr auto;
+  }
+
+  .controls label {
+    grid-column: 1 / -1;
+  }
+}
