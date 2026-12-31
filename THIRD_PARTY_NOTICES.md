@@ -1,5 +1,21 @@
 # Imported material notices
 
+## KaTeX for native explainers
+
+[KaTeX 0.16.22](https://github.com/KaTeX/KaTeX/releases/tag/v0.16.22)
+provides the minified JavaScript and CSS in
+[`assets/explainers/katex-0.16.22/`](assets/explainers/katex-0.16.22/).
+The files came from [Verso's copy of the distribution](https://github.com/leanprover/verso/tree/304b8561790c50222551c937ce02928df0d5b445/vendored-js/katex).
+The original JavaScript and CSS match the [upstream integrity hashes](https://github.com/KaTeX/KaTeX/blob/v0.16.22/docs/browser.md).
+Copyright (c) 2013-2020 Khan Academy and other contributors.
+The [MIT license](assets/explainers/katex-0.16.22/LICENSE) accompanies the
+renderer. The stylesheet retains only the two font faces used by the demo.
+
+The unmodified KaTeX_Main Regular and KaTeX_Math Italic WOFF2 fonts carry
+the [SIL Open Font License 1.1](assets/explainers/katex-0.16.22/fonts/OFL.txt).
+Copyright (c) 2009-2010 Design Science, Inc. and (c) 2014-2018 Khan Academy.
+The build ships both licenses with the files.
+
 ## Incerto Batch 1
 
 The following owner-controlled notes were adapted from `xshi19/incerto-wiki`

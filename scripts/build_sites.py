@@ -15,6 +15,14 @@ from site_layout import HTML, ORIGIN, REPO, SITES
 from build_concept_graph import stage_graph_assets
 
 
+def stage_explainer_assets(destination):
+    """Keep iframe URLs relative to the subsite, including the site stylesheet."""
+    assets = destination / "assets"
+    shutil.copytree(REPO / "assets/explainers", assets / "explainers", dirs_exist_ok=True)
+    (assets / "styles").mkdir(exist_ok=True)
+    shutil.copyfile(REPO / "assets/styles/math.css", assets / "styles/math.css")
+
+
 def write_sitemaps():
     """Replace the theme's localhost discovery URLs with public nested URLs."""
     namespace = "http://www.sitemaps.org/schemas/sitemap/0.9"
@@ -96,6 +104,7 @@ def main():
     for site in SITES[1:]:
         shutil.copytree(exports / site.key, HTML / site.key)
     stage_graph_assets(HTML / "incerto")
+    stage_explainer_assets(HTML / "incerto")
     subprocess.run([sys.executable, str(REPO / "scripts/write_redirects.py")], check=True)
     write_sitemaps()
     strip_checkout_paths()
